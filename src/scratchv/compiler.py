@@ -207,6 +207,35 @@ def lower_to_ir(assignment: Assignment) -> IRProgram:
     return IRProgram(tuple(instructions), assignment.target, result)
 
 
+def fold_constants(program: IRProgram) -> IRProgram:
+    """把两个操作数都已知的整数加法或乘法改写成常量指令。"""
+
+    constants: dict[str, int] = {}
+    optimized: list[IRInstruction] = []
+
+    for instruction in program.instructions:
+        if instruction.operation == "const":
+            literal, = instruction.operands
+            constants[instruction.result] = int(literal)
+        elif instruction.operation in {"add", "mul"}:
+            left, right = instruction.operands
+            if left in constants and right in constants:
+                left_value = constants[left]
+                right_value = constants[right]
+                if instruction.operation == "add":
+                    value = left_value + right_value
+                else:
+                    value = left_value * right_value
+
+                # 保留结果名并记录它的值，后续运算既能引用它，也能继续折叠。
+                constants[instruction.result] = value
+                instruction = IRInstruction(instruction.result, "const", (str(value),))
+
+        optimized.append(instruction)
+
+    return IRProgram(tuple(optimized), program.target, program.result)
+
+
 def format_ir(program: IRProgram) -> str:
     """把 IR 打印成逐行指令，并标出结果赋给哪个源码变量。"""
 
@@ -243,7 +272,7 @@ def compile_assignment(tokens: list[tuple[str, str]]) -> str:
 
 
 def main() -> None:
-    """读取命令行参数，显示 Token、AST、IR 或汇编。"""
+    """读取命令行参数，显示 Token、AST、原始或优化后的 IR，或汇编。"""
 
     parser = argparse.ArgumentParser(description="Parse arithmetic and compile a simple RISC-V addition.")
     parser.add_argument("source", nargs="?", default="c = a + b")
@@ -251,6 +280,7 @@ def main() -> None:
     output.add_argument("--tokens", action="store_true", help="show the tokens")
     output.add_argument("--ast", action="store_true", help="show the syntax tree")
     output.add_argument("--ir", action="store_true", help="show the intermediate representation")
+    output.add_argument("--opt-ir", action="store_true", help="show IR after constant folding")
     args = parser.parse_args()
 
     try:
@@ -261,9 +291,12 @@ def main() -> None:
         elif args.ast:
             assignment = Parser(tokens).parse_assignment()
             print(f"(= {assignment.target} {format_expression(assignment.expression)})")
-        elif args.ir:
+        elif args.ir or args.opt_ir:
             assignment = Parser(tokens).parse_assignment()
-            print(format_ir(lower_to_ir(assignment)))
+            program = lower_to_ir(assignment)
+            if args.opt_ir:
+                program = fold_constants(program)
+            print(format_ir(program))
         else:
             print(compile_assignment(tokens))
     except ValueError as error:
