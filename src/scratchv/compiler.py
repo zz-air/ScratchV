@@ -155,6 +155,69 @@ def format_expression(expression: Expression) -> str:
     return expression.value
 
 
+@dataclass(frozen=True)
+class IRInstruction:
+    """一条 IR 指令，记录生成的临时值、操作名和操作数。"""
+
+    result: str
+    operation: str
+    operands: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class IRProgram:
+    """按执行顺序保存指令，以及赋值目标和最终结果所在的临时值。"""
+
+    instructions: tuple[IRInstruction, ...]
+    target: str
+    result: str
+
+
+def lower_to_ir(assignment: Assignment) -> IRProgram:
+    """把一棵赋值语法树拆成线性指令，保证使用临时值之前已经生成它。"""
+
+    instructions: list[IRInstruction] = []
+    inputs: dict[str, str] = {}
+
+    def emit(operation: str, *operands: str) -> str:
+        """追加一条指令，返回给这条指令的结果分配的临时名。"""
+
+        result = f"%{len(instructions)}"
+        instructions.append(IRInstruction(result, operation, operands))
+        return result
+
+    def lower_expression(expression: Expression) -> str:
+        """翻译一个表达式，返回保存它的值的临时名。"""
+
+        if isinstance(expression, Name):
+            # 同一个输入名只声明一次，例如 a + a 会两次引用同一个临时值。
+            if expression.value not in inputs:
+                inputs[expression.value] = emit("input", expression.value)
+            return inputs[expression.value]
+        if isinstance(expression, Integer):
+            return emit("const", expression.value)
+
+        # 先生成左右子树的指令，再生成使用它们结果的运算指令。
+        left = lower_expression(expression.left)
+        right = lower_expression(expression.right)
+        operation = {"+": "add", "*": "mul"}[expression.operator]
+        return emit(operation, left, right)
+
+    result = lower_expression(assignment.expression)
+    return IRProgram(tuple(instructions), assignment.target, result)
+
+
+def format_ir(program: IRProgram) -> str:
+    """把 IR 打印成逐行指令，并标出结果赋给哪个源码变量。"""
+
+    lines = []
+    for instruction in program.instructions:
+        operands = ", ".join(instruction.operands)
+        lines.append(f"{instruction.result} = {instruction.operation} {operands}")
+    lines.append(f"{program.target} = {program.result}")
+    return "\n".join(lines)
+
+
 def compile_operation(operation: str) -> str:
     if operation != "add":
         raise ValueError(f"Unsupported operation: {operation}")
@@ -180,11 +243,14 @@ def compile_assignment(tokens: list[tuple[str, str]]) -> str:
 
 
 def main() -> None:
+    """读取命令行参数，显示 Token、AST、IR 或汇编。"""
+
     parser = argparse.ArgumentParser(description="Parse arithmetic and compile a simple RISC-V addition.")
     parser.add_argument("source", nargs="?", default="c = a + b")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--tokens", action="store_true", help="show the tokens")
     output.add_argument("--ast", action="store_true", help="show the syntax tree")
+    output.add_argument("--ir", action="store_true", help="show the intermediate representation")
     args = parser.parse_args()
 
     try:
@@ -195,6 +261,9 @@ def main() -> None:
         elif args.ast:
             assignment = Parser(tokens).parse_assignment()
             print(f"(= {assignment.target} {format_expression(assignment.expression)})")
+        elif args.ir:
+            assignment = Parser(tokens).parse_assignment()
+            print(format_ir(lower_to_ir(assignment)))
         else:
             print(compile_assignment(tokens))
     except ValueError as error:
