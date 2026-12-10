@@ -22,7 +22,7 @@ INTEGER    12
 
 ## 2. 顺着源码读一遍
 
-打开 [`compiler.py`](../src/scratchv/compiler.py)，找到 `tokenize`。`position` 表示读到哪个字符，`start` 记住当前 Token 的开头。
+打开 [`lexer.py`](../src/scratchv/lexer.py)，找到 `tokenize`。`position` 表示读到哪个字符，`start` 记住当前 Token 的开头。
 
 1. 读到空格就跳过。
 2. 读到字母或下划线，就继续读后面的字母、数字或下划线。这样 `price2` 会被读成一个完整的名字。
@@ -40,7 +40,7 @@ add a0, a0, a1
 ret
 ```
 
-`compile_assignment` 检查 Token 是否符合 `结果名 = 输入名 + 输入名`，然后调用 Day 01 的 `compile_operation("add")`。调用者按表达式的顺序把两个输入分别放入 `a0`、`a1`，结果返回到 `a0`。今天的代码生成只接收两个不同的输入名。整数目前可以用 `--tokens` 查看，带整数的表达式会在后续加入编译。
+Day 02 当时用固定的 Token 顺序来检查 `结果名 = 输入名 + 输入名`。现在 [`backend.py`](../src/scratchv/backend.py) 的 `compile_assignment` 先调用 Day 03 的 `Parser` 完成语法分析，再检查能否用 Day 01 的 `compile_operation("add")` 生成汇编。当前汇编只支持两个不同输入名的一次加法。调用者按表达式顺序把输入放进 `a0`、`a1`，结果返回到 `a0`。
 
 ## 4. 动手验证
 

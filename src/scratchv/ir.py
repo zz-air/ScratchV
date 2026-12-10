@@ -1,0 +1,68 @@
+"""定义线性中间表示（IR），并将语法树转换成 IR 指令。"""
+
+from dataclasses import dataclass
+
+from .parser import Assignment, Expression, Integer, Name
+
+
+@dataclass(frozen=True)
+class IRInstruction:
+    """一条 IR 指令，记录生成的临时值、操作名和操作数。"""
+
+    result: str
+    operation: str
+    operands: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class IRProgram:
+    """按执行顺序保存指令，以及赋值目标和最终结果所在的临时值。"""
+
+    instructions: tuple[IRInstruction, ...]
+    target: str
+    result: str
+
+
+def lower_to_ir(assignment: Assignment) -> IRProgram:
+    """把一棵赋值语法树拆成线性指令，保证使用临时值之前已经生成它。"""
+
+    instructions: list[IRInstruction] = []
+    inputs: dict[str, str] = {}
+
+    def emit(operation: str, *operands: str) -> str:
+        """追加一条指令，返回给这条指令的结果分配的临时名。"""
+
+        result = f"%{len(instructions)}"
+        instructions.append(IRInstruction(result, operation, operands))
+        return result
+
+    def lower_expression(expression: Expression) -> str:
+        """翻译一个表达式，返回保存它的值的临时名。"""
+
+        if isinstance(expression, Name):
+            # 同一个输入名只声明一次，例如 a + a 会两次引用同一个临时值。
+            if expression.value not in inputs:
+                inputs[expression.value] = emit("input", expression.value)
+            return inputs[expression.value]
+        if isinstance(expression, Integer):
+            return emit("const", expression.value)
+
+        # 先生成左右子树的指令，再生成使用它们结果的运算指令。
+        left = lower_expression(expression.left)
+        right = lower_expression(expression.right)
+        operation = {"+": "add", "*": "mul"}[expression.operator]
+        return emit(operation, left, right)
+
+    result = lower_expression(assignment.expression)
+    return IRProgram(tuple(instructions), assignment.target, result)
+
+
+def format_ir(program: IRProgram) -> str:
+    """把 IR 打印成逐行指令，并标出结果赋给哪个源码变量。"""
+
+    lines = []
+    for instruction in program.instructions:
+        operands = ", ".join(instruction.operands)
+        lines.append(f"{instruction.result} = {instruction.operation} {operands}")
+    lines.append(f"{program.target} = {program.result}")
+    return "\n".join(lines)

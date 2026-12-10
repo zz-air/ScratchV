@@ -24,7 +24,7 @@ python .\src\scratchv\compiler.py --opt-ir "c = a + 2 * 3"
 
 ## 2. 顺着代码看规则怎么跑
 
-打开 [`compiler.py`](../src/scratchv/compiler.py)，找到 `fold_constants()`。它从上到下扫描 IR，并用字典 `constants` 记录已经知道的值。
+打开 [`optimizer.py`](../src/scratchv/optimizer.py)，找到 `fold_constants()`。它从上到下扫描 IR，并用字典 `constants` 记录已经知道的值。输入和输出都是 [`ir.py`](../src/scratchv/ir.py) 定义的 `IRProgram`。
 
 1. 遇到 `%1 = const 2`，就记下 `constants["%1"] = 2`。
 2. 遇到 `%3 = mul %1, %2`，用 `left in constants and right in constants` 检查两个操作数是否都已知。满足条件就计算出 `6`，新建 `%3 = const 6`。

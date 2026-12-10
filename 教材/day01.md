@@ -2,7 +2,7 @@
 
 今天从 `c = a + b` 开始。我们用 Python 写一条翻译规则，输入算子名 `add`，输出一小段 RISC-V 汇编。以后接入 AI 模型时，前端会从模型文件里读出类似的算子，再交给后续步骤处理。
 
-今天实现的翻译规则在项目源码 [`src/scratchv/compiler.py`](../src/scratchv/compiler.py) 中。后续每天继续开发这套源码，并在 `教材` 目录新增当天的 Markdown 记录。
+今天的翻译规则位于 [`backend.py`](../src/scratchv/backend.py)。运行时从命令行入口 [`compiler.py`](../src/scratchv/compiler.py) 进入。
 
 ## 1. 在 PowerShell 里运行
 
@@ -30,7 +30,7 @@ ret
 
 ## 3. 看 Python 是怎么翻译的
 
-打开 `src/scratchv/compiler.py`，找到 `compile_operation` 函数。Day 01 的入口直接调用了这个函数，后续课程会在入口加上新的步骤。
+打开 [`backend.py`](../src/scratchv/backend.py)，找到 `compile_operation`。Day 01 的入口曾直接调用这个函数。现在运行同一条命令时，会先经过后续课程加上的分析步骤。
 
 1. `compile_operation("add")` 把文本 `"add"` 交给上面定义的函数。
 2. `if operation != "add"` 检查传入的名字是否与 `add` 不同。如果不同，就报错并指出哪个操作不受支持。
@@ -38,7 +38,7 @@ ret
 
 ## 4. 动手试一次
 
-1. 先猜猜传入 `"sub"` 会发生什么，再在项目根目录运行 `python -B -c "from src.scratchv.compiler import compile_operation; compile_operation('sub')"`。
+1. 先猜猜传入 `"sub"` 会发生什么，再在项目根目录运行 `python -B -c "from src.scratchv.backend import compile_operation; compile_operation('sub')"`。
 2. 看终端最后一行是否出现 `ValueError: Unsupported operation: sub`。
 3. 试着回答这个问题。如果执行指令前 `a0 = 8`、`a1 = 5`，执行完 `add` 后，两个寄存器里分别是什么？
 

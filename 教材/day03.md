@@ -23,7 +23,7 @@ python .\src\scratchv\compiler.py --ast "c = (a + b) * 2"
 
 ## 2. 看代码怎么决定先后顺序
 
-打开 [`compiler.py`](../src/scratchv/compiler.py)，找到 `Parser`。它用 `position` 记录读到了第几个 Token。`peek` 看一眼当前 Token，`consume` 检查类型并往前移动一格。
+打开 [`parser.py`](../src/scratchv/parser.py)，找到 `Parser`。它用 `position` 记录读到了第几个 Token。`peek` 看一眼当前 Token，`consume` 检查类型并往前移动一格。
 
 1. `parse_assignment` 读出结果名和等号，然后交给 `parse_sum` 处理右边。
 2. `parse_sum` 在找 `+` 之前，先用 `parse_product` 读完一项。遇到 `+` 后，也用同样的办法读右边一项。

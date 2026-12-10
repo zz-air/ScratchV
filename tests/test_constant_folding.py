@@ -1,6 +1,9 @@
 import unittest
 
-from src.scratchv.compiler import IRInstruction, IRProgram, Parser, fold_constants, lower_to_ir, tokenize
+from src.scratchv.ir import IRInstruction, IRProgram, lower_to_ir
+from src.scratchv.lexer import tokenize
+from src.scratchv.optimizer import fold_constants
+from src.scratchv.parser import Parser
 
 
 def make_ir(source: str) -> IRProgram:
