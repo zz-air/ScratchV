@@ -30,7 +30,7 @@ ret
 
 ## 3. 看 Python 是怎么翻译的
 
-打开 `src/scratchv/compiler.py`，从最后一行读起。
+打开 `src/scratchv/compiler.py`，找到 `compile_operation` 函数。Day 01 的入口直接调用了这个函数，后续课程会在入口加上新的步骤。
 
 1. `compile_operation("add")` 把文本 `"add"` 交给上面定义的函数。
 2. `if operation != "add"` 检查传入的名字是否与 `add` 不同。如果不同，就报错并指出哪个操作不受支持。
@@ -38,8 +38,8 @@ ret
 
 ## 4. 动手试一次
 
-1. 把最后一行的 `"add"` 改成 `"sub"`。先猜猜会发生什么，再重新运行。
-2. 看终端最后一行是否出现 `ValueError: Unsupported operation: sub`，然后把代码改回 `"add"`。
+1. 先猜猜传入 `"sub"` 会发生什么，再在项目根目录运行 `python -B -c "from src.scratchv.compiler import compile_operation; compile_operation('sub')"`。
+2. 看终端最后一行是否出现 `ValueError: Unsupported operation: sub`。
 3. 试着回答这个问题。如果执行指令前 `a0 = 8`、`a1 = 5`，执行完 `add` 后，两个寄存器里分别是什么？
 
 当你能运行脚本，并能指出 `add` 的结果写到了哪里，Day 01 就完成了。Day 02 会让程序从一行写出来的 `c = a + b` 里认出变量和加号。
