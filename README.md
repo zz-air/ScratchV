@@ -1,14 +1,14 @@
-# ScratchV 学习路线
+# ScratchV
 
-每一课都能用同一个命令行入口 [`compiler.py`](../src/scratchv/compiler.py) 运行。看源码时，可以直接打开负责当天内容的模块。
+一个用 Python 从零实现的教学编译器，侧重前端和 IR 优化。每一课都能用同一个命令行入口 [`compiler.py`](src/scratchv/compiler.py) 运行。看源码时，可以直接打开负责当天内容的模块。
 
 | 课程 | 学到什么 | 从哪里读代码 |
 |---|---|---|
-| [Day 01](day01.md) | 用两行汇编表示一次加法 | [`backend.py`](../src/scratchv/backend.py) 的 `compile_operation` |
-| [Day 02](day02.md) | 把一行源码拆成 Token | [`lexer.py`](../src/scratchv/lexer.py) 的 `tokenize` |
-| [Day 03](day03.md) | 按运算优先级把 Token 组装成 AST | [`parser.py`](../src/scratchv/parser.py) 的 `Parser` |
-| [Day 04](day04.md) | 把 AST 拆成按顺序排列的 IR 指令 | [`ir.py`](../src/scratchv/ir.py) 的 `lower_to_ir` |
-| [Day 05](day05.md) | 提前计算常量运算 | [`optimizer.py`](../src/scratchv/optimizer.py) 的 `fold_constants` |
+| [Day 01](教材/day01.md) | 用两行汇编表示一次加法 | [`backend.py`](src/scratchv/backend.py) 的 `compile_operation` |
+| [Day 02](教材/day02.md) | 把一行源码拆成 Token | [`lexer.py`](src/scratchv/lexer.py) 的 `tokenize` |
+| [Day 03](教材/day03.md) | 按运算优先级把 Token 组装成 AST | [`parser.py`](src/scratchv/parser.py) 的 `Parser` |
+| [Day 04](教材/day04.md) | 把 AST 拆成按顺序排列的 IR 指令 | [`ir.py`](src/scratchv/ir.py) 的 `lower_to_ir` |
+| [Day 05](教材/day05.md) | 提前计算常量运算 | [`optimizer.py`](src/scratchv/optimizer.py) 的 `fold_constants` |
 
 ## 一行源码经过哪些阶段
 
