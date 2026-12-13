@@ -4,11 +4,11 @@ Day 04 把表达式拆成了按顺序排列的 IR 指令。今天把其中能在
 
 ## 1. 对比优化前后
 
-在 `AI编译器` 根目录打开 PowerShell，分别用 `--ir` 看原始 IR，用 `--opt-ir` 看折叠后的 IR。
+在 `AI编译器` 根目录打开 PowerShell，分别用 `--ir` 看原始 IR，用 `--folded-ir` 看折叠后的 IR。加上 [Day 06](day06.md) 的优化后，`--opt-ir` 还会删除无用指令。
 
 ```powershell
 python .\src\scratchv\compiler.py --ir "c = a + 2 * 3"
-python .\src\scratchv\compiler.py --opt-ir "c = a + 2 * 3"
+python .\src\scratchv\compiler.py --folded-ir "c = a + 2 * 3"
 ```
 
 | 原始 IR | 优化后 IR |
@@ -34,7 +34,7 @@ python .\src\scratchv\compiler.py --opt-ir "c = a + 2 * 3"
 
 ## 3. 验证与面试复述
 
-先猜每种输入哪些指令会被折叠，再用 `--opt-ir` 验证。
+先猜每种输入哪些指令会被折叠，再用 `--folded-ir` 验证。
 
 | 输入 | 应该看到什么 |
 |---|---|

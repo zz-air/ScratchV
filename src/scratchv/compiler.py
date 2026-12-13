@@ -13,7 +13,7 @@ if not __package__:
 from .backend import compile_assignment, compile_operation
 from .ir import IRInstruction, IRProgram, format_ir, lower_to_ir
 from .lexer import tokenize
-from .optimizer import fold_constants
+from .optimizer import eliminate_dead_code, fold_constants
 from .parser import Assignment, BinaryExpression, Expression, Integer, Name, Parser, format_expression
 
 __all__ = [
@@ -27,6 +27,7 @@ __all__ = [
     "Parser",
     "compile_assignment",
     "compile_operation",
+    "eliminate_dead_code",
     "fold_constants",
     "format_expression",
     "format_ir",
@@ -45,7 +46,8 @@ def main() -> None:
     output.add_argument("--tokens", action="store_true", help="show the tokens")
     output.add_argument("--ast", action="store_true", help="show the syntax tree")
     output.add_argument("--ir", action="store_true", help="show the intermediate representation")
-    output.add_argument("--opt-ir", action="store_true", help="show IR after constant folding")
+    output.add_argument("--folded-ir", action="store_true", help="show IR after constant folding only")
+    output.add_argument("--opt-ir", action="store_true", help="show IR after folding and dead code elimination")
     args = parser.parse_args()
 
     try:
@@ -56,11 +58,13 @@ def main() -> None:
         elif args.ast:
             assignment = Parser(tokens).parse_assignment()
             print(f"(= {assignment.target} {format_expression(assignment.expression)})")
-        elif args.ir or args.opt_ir:
+        elif args.ir or args.folded_ir or args.opt_ir:
             assignment = Parser(tokens).parse_assignment()
             program = lower_to_ir(assignment)
-            if args.opt_ir:
+            if args.folded_ir or args.opt_ir:
                 program = fold_constants(program)
+            if args.opt_ir:
+                program = eliminate_dead_code(program)
             print(format_ir(program))
         else:
             print(compile_assignment(tokens))
