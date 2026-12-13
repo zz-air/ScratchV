@@ -50,19 +50,22 @@ def lower_to_ir(assignment: Assignment) -> IRProgram:
         # 先生成左右子树的指令，再生成使用它们结果的运算指令。
         left = lower_expression(expression.left)
         right = lower_expression(expression.right)
-        operation = {"+": "add", "*": "mul"}[expression.operator]
+        operation = {"+": "add", "*": "mul", "@": "matmul"}[expression.operator]
         return emit(operation, left, right)
 
     result = lower_expression(assignment.expression)
     return IRProgram(tuple(instructions), assignment.target, result)
 
 
-def format_ir(program: IRProgram) -> str:
-    """把 IR 打印成逐行指令，并标出结果赋给哪个源码变量。"""
+def format_ir(program: IRProgram, shapes: dict[str, tuple[int, ...]] | None = None) -> str:
+    """逐行打印 IR。提供形状表时，在每条指令后标出结果的形状。"""
 
     lines = []
     for instruction in program.instructions:
         operands = ", ".join(instruction.operands)
-        lines.append(f"{instruction.result} = {instruction.operation} {operands}")
+        line = f"{instruction.result} = {instruction.operation} {operands}"
+        if shapes is not None:
+            line += f"  # shape={shapes[instruction.result]}"
+        lines.append(line)
     lines.append(f"{program.target} = {program.result}")
     return "\n".join(lines)

@@ -88,11 +88,11 @@ class Parser:
         return left
 
     def parse_product(self) -> Expression:
-        """读取一个或多个由 * 连接的基本表达式，返回组成的表达式树。"""
+        """按从左到右的顺序解析同一优先级的 * 和 @。"""
 
         left = self.parse_atom()
-        while self.peek()[0] == "STAR":
-            operator = self.consume("STAR")
+        while self.peek()[0] in {"STAR", "MATMUL"}:
+            operator = self.consume(self.peek()[0])
             right = self.parse_atom()
             left = BinaryExpression(operator, left, right)
         return left

@@ -10,6 +10,7 @@
 | [Day 04](教材/day04.md) | 把 AST 拆成按顺序排列的 IR 指令 | [`ir.py`](src/scratchv/ir.py) 的 `lower_to_ir` |
 | [Day 05](教材/day05.md) | 提前计算常量运算 | [`optimizer.py`](src/scratchv/optimizer.py) 的 `fold_constants` |
 | [Day 06](教材/day06.md) | 从最终输出反向追踪依赖，消除死代码 | [`optimizer.py`](src/scratchv/optimizer.py) 的 `eliminate_dead_code` |
+| [Day 07](教材/day07.md) | 推断矩阵乘法和偏置加法的张量形状 | [`shapes.py`](src/scratchv/shapes.py) 的 `infer_shapes` |
 
 ## 一行源码经过哪些阶段
 
@@ -28,4 +29,12 @@ python .\src\scratchv\compiler.py --ir "c = a + 2 * 3"
 python .\src\scratchv\compiler.py --folded-ir "c = a + 2 * 3"
 python .\src\scratchv\compiler.py --opt-ir "c = a + 2 * 3"
 python -B -m unittest discover -s tests -v
+```
+
+## 查看张量形状
+
+给任意一种 IR 输出加上 `--shapes`，可以在编译时检查二维矩阵乘法和逐元素运算的形状。下面的例子把两条各含 3 个特征的输入变成两条各含 4 个值的输出。
+
+```powershell
+python .\src\scratchv\compiler.py --ir "y = x @ W + bias" --shapes "x=2x3 W=3x4 bias=4"
 ```

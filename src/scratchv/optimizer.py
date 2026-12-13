@@ -38,7 +38,7 @@ def eliminate_dead_code(program: IRProgram) -> IRProgram:
     needed = {program.result}
     kept: list[IRInstruction] = []
     # 只允许删除已知的纯操作。未来新增的操作可能写内存或产生输出。
-    pure_operations = {"input", "const", "add", "mul"}
+    pure_operations = {"input", "const", "add", "mul", "matmul"}
 
     for instruction in reversed(program.instructions):
         if instruction.result not in needed and instruction.operation in pure_operations:

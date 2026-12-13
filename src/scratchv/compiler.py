@@ -15,6 +15,7 @@ from .ir import IRInstruction, IRProgram, format_ir, lower_to_ir
 from .lexer import tokenize
 from .optimizer import eliminate_dead_code, fold_constants
 from .parser import Assignment, BinaryExpression, Expression, Integer, Name, Parser, format_expression
+from .shapes import infer_shapes, parse_shapes
 
 __all__ = [
     "Assignment",
@@ -48,7 +49,10 @@ def main() -> None:
     output.add_argument("--ir", action="store_true", help="show the intermediate representation")
     output.add_argument("--folded-ir", action="store_true", help="show IR after constant folding only")
     output.add_argument("--opt-ir", action="store_true", help="show IR after folding and dead code elimination")
+    parser.add_argument("--shapes", help='annotate IR with input shapes, e.g. "x=2x3 W=3x4 bias=4"')
     args = parser.parse_args()
+    if args.shapes is not None and not (args.ir or args.folded_ir or args.opt_ir):
+        parser.error("--shapes requires --ir, --folded-ir or --opt-ir")
 
     try:
         tokens = tokenize(args.source)
@@ -65,7 +69,10 @@ def main() -> None:
                 program = fold_constants(program)
             if args.opt_ir:
                 program = eliminate_dead_code(program)
-            print(format_ir(program))
+            shapes = None
+            if args.shapes is not None:
+                shapes = infer_shapes(program, parse_shapes(args.shapes))
+            print(format_ir(program, shapes))
         else:
             print(compile_assignment(tokens))
     except ValueError as error:

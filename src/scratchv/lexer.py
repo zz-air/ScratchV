@@ -2,8 +2,13 @@
 
 
 def tokenize(source: str) -> list[tuple[str, str]]:
+    """从左到右读取源码，区分逐元素乘号 * 和矩阵乘号 @ 等符号。"""
+
     tokens = []
-    symbols = {"=": "EQUALS", "+": "PLUS", "*": "STAR", "(": "LPAREN", ")": "RPAREN"}
+    symbols = {
+        "=": "EQUALS", "+": "PLUS", "*": "STAR", "@": "MATMUL",
+        "(": "LPAREN", ")": "RPAREN",
+    }
     position = 0
 
     while position < len(source):
