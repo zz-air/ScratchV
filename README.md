@@ -12,22 +12,24 @@
 | [Day 06](教材/day06.md) | 从最终输出反向追踪依赖，消除死代码 | [`optimizer.py`](src/scratchv/optimizer.py) 的 `eliminate_dead_code` |
 | [Day 07](教材/day07.md) | 推断矩阵乘法和偏置加法的张量形状 | [`shapes.py`](src/scratchv/shapes.py) 的 `infer_shapes` |
 | [Day 08](教材/day08.md) | 建立计算图，按数据依赖做拓扑排序 | [`graph.py`](src/scratchv/graph.py) 的 `build_graph` 和 `topological_layers` |
+| [Day 09](教材/day09.md) | 识别重复计算，复用已有结果 | [`optimizer.py`](src/scratchv/optimizer.py) 的 `eliminate_common_subexpressions` |
 
 ## 一行源码经过哪些阶段
 
 ```text
 源码 → 词法分析 → Token → 语法分析 → AST
-                                    ├─ IR 生成 → 原始 IR → 常量折叠 → 死代码消除
+                                    ├─ IR 生成 → 原始 IR → 常量折叠 → 公共子表达式消除 → 死代码消除
                                     └─ 后端 → 简单加法的 RISC-V 汇编
 ```
 
 `--tokens` 和 `--ast` 分别查看前端的两种中间结果。不带参数时，默认编译示例 `c = a + b`。当前汇编分支仍直接处理简单加法的 AST。
 
-在项目根目录用同一个表达式对照三个阶段。`--ir` 显示原始 IR，`--folded-ir` 只做常量折叠，`--opt-ir` 再消除死代码。
+在项目根目录运行下面的命令。`--ir` 显示原始 IR，`--folded-ir` 只做常量折叠，`--cse-ir` 只做公共子表达式消除。`--opt-ir` 依次做常量折叠、公共子表达式消除和死代码消除。
 
 ```powershell
 python .\src\scratchv\compiler.py --ir "c = a + 2 * 3"
 python .\src\scratchv\compiler.py --folded-ir "c = a + 2 * 3"
+python .\src\scratchv\compiler.py --cse-ir "y = (a + b) * (a + b)"
 python .\src\scratchv\compiler.py --opt-ir "c = a + 2 * 3"
 python -B -m unittest discover -s tests -v
 ```

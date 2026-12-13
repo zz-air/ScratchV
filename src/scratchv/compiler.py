@@ -14,7 +14,7 @@ from .backend import compile_assignment, compile_operation
 from .graph import format_dag
 from .ir import IRInstruction, IRProgram, format_ir, lower_to_ir
 from .lexer import tokenize
-from .optimizer import eliminate_dead_code, fold_constants
+from .optimizer import eliminate_common_subexpressions, eliminate_dead_code, fold_constants
 from .parser import Assignment, BinaryExpression, Expression, Integer, Name, Parser, format_expression
 from .shapes import infer_shapes, parse_shapes
 
@@ -29,6 +29,7 @@ __all__ = [
     "Parser",
     "compile_assignment",
     "compile_operation",
+    "eliminate_common_subexpressions",
     "eliminate_dead_code",
     "fold_constants",
     "format_expression",
@@ -50,12 +51,13 @@ def main() -> None:
     output.add_argument("--ir", action="store_true", help="show the intermediate representation")
     output.add_argument("--dag", action="store_true", help="show dependency levels and a topological order")
     output.add_argument("--folded-ir", action="store_true", help="show IR after constant folding only")
-    output.add_argument("--opt-ir", action="store_true", help="show IR after folding and dead code elimination")
+    output.add_argument("--cse-ir", action="store_true", help="show IR after common subexpression elimination only")
+    output.add_argument("--opt-ir", action="store_true", help="show IR after folding, CSE and dead code elimination")
     parser.add_argument("--shapes", help='annotate IR with input shapes, e.g. "x=2x3 W=3x4 bias=4"')
     args = parser.parse_args()
-    show_program = args.ir or args.dag or args.folded_ir or args.opt_ir
+    show_program = args.ir or args.dag or args.folded_ir or args.cse_ir or args.opt_ir
     if args.shapes is not None and not show_program:
-        parser.error("--shapes requires --ir, --dag, --folded-ir or --opt-ir")
+        parser.error("--shapes requires --ir, --dag, --folded-ir, --cse-ir or --opt-ir")
 
     try:
         tokens = tokenize(args.source)
@@ -70,6 +72,8 @@ def main() -> None:
             program = lower_to_ir(assignment)
             if args.folded_ir or args.opt_ir:
                 program = fold_constants(program)
+            if args.cse_ir or args.opt_ir:
+                program = eliminate_common_subexpressions(program)
             if args.opt_ir:
                 program = eliminate_dead_code(program)
             shapes = None

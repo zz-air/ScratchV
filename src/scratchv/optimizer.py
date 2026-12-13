@@ -32,6 +32,34 @@ def fold_constants(program: IRProgram) -> IRProgram:
     return IRProgram(tuple(optimized), program.target, program.result)
 
 
+def eliminate_common_subexpressions(program: IRProgram) -> IRProgram:
+    """从前往后扫描 IR，让重复的纯计算复用第一次计算的结果。"""
+
+    # 表达式 -> 已保留的结果名，例如 ("add", ("%0", "%1")) 对应 "%2"。
+    expressions: dict[tuple[str, tuple[str, ...]], str] = {}
+    # 被删掉的结果名 -> 应当引用的结果名，例如 "%3" 对应 "%2"。
+    replacements: dict[str, str] = {}
+    kept: list[IRInstruction] = []
+
+    for instruction in program.instructions:
+        # 先改输入，再判断运算是否重复。这样上游加法合并后，下游乘法也能合并。
+        operands = tuple(replacements.get(name, name) for name in instruction.operands)
+        operation = instruction.operation
+        if operation in {"const", "add", "mul", "matmul"}:
+            # 操作数的顺序有意义，例如 x @ W 和 W @ x 是不同的矩阵乘法。
+            key = (operation, operands)
+            if key in expressions:
+                replacements[instruction.result] = expressions[key]
+                continue
+            expressions[key] = instruction.result
+
+        kept.append(IRInstruction(instruction.result, operation, operands))
+
+    # 如果最终输出本身是被合并的节点，也要把它指向保留下来的结果。
+    result = replacements.get(program.result, program.result)
+    return IRProgram(tuple(kept), program.target, result)
+
+
 def eliminate_dead_code(program: IRProgram) -> IRProgram:
     """从最终结果反向追踪依赖，删去用不到且没有副作用的指令。"""
 
