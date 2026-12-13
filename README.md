@@ -11,6 +11,7 @@
 | [Day 05](教材/day05.md) | 提前计算常量运算 | [`optimizer.py`](src/scratchv/optimizer.py) 的 `fold_constants` |
 | [Day 06](教材/day06.md) | 从最终输出反向追踪依赖，消除死代码 | [`optimizer.py`](src/scratchv/optimizer.py) 的 `eliminate_dead_code` |
 | [Day 07](教材/day07.md) | 推断矩阵乘法和偏置加法的张量形状 | [`shapes.py`](src/scratchv/shapes.py) 的 `infer_shapes` |
+| [Day 08](教材/day08.md) | 建立计算图，按数据依赖做拓扑排序 | [`graph.py`](src/scratchv/graph.py) 的 `build_graph` 和 `topological_layers` |
 
 ## 一行源码经过哪些阶段
 
@@ -37,4 +38,12 @@ python -B -m unittest discover -s tests -v
 
 ```powershell
 python .\src\scratchv\compiler.py --ir "y = x @ W + bias" --shapes "x=2x3 W=3x4 bias=4"
+```
+
+## 查看计算图
+
+`--dag` 把原始 IR 按依赖分层，并输出一种合法的拓扑顺序。下面的两个矩阵乘可以互换顺序，最后的加法需要两边的结果。
+
+```powershell
+python .\src\scratchv\compiler.py --dag "y = (x @ W1) + (x @ W2)" --shapes "x=2x3 W1=3x4 W2=3x4"
 ```

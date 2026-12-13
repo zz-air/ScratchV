@@ -11,6 +11,7 @@ if not __package__:
     __package__ = "scratchv"
 
 from .backend import compile_assignment, compile_operation
+from .graph import format_dag
 from .ir import IRInstruction, IRProgram, format_ir, lower_to_ir
 from .lexer import tokenize
 from .optimizer import eliminate_dead_code, fold_constants
@@ -39,7 +40,7 @@ __all__ = [
 
 
 def main() -> None:
-    """读取命令行参数，显示 Token、AST、原始或优化后的 IR，或汇编。"""
+    """读取命令行参数，显示 Token、AST、IR、计算图或汇编。"""
 
     parser = argparse.ArgumentParser(description="Parse arithmetic and compile a simple RISC-V addition.")
     parser.add_argument("source", nargs="?", default="c = a + b")
@@ -47,12 +48,14 @@ def main() -> None:
     output.add_argument("--tokens", action="store_true", help="show the tokens")
     output.add_argument("--ast", action="store_true", help="show the syntax tree")
     output.add_argument("--ir", action="store_true", help="show the intermediate representation")
+    output.add_argument("--dag", action="store_true", help="show dependency levels and a topological order")
     output.add_argument("--folded-ir", action="store_true", help="show IR after constant folding only")
     output.add_argument("--opt-ir", action="store_true", help="show IR after folding and dead code elimination")
     parser.add_argument("--shapes", help='annotate IR with input shapes, e.g. "x=2x3 W=3x4 bias=4"')
     args = parser.parse_args()
-    if args.shapes is not None and not (args.ir or args.folded_ir or args.opt_ir):
-        parser.error("--shapes requires --ir, --folded-ir or --opt-ir")
+    show_program = args.ir or args.dag or args.folded_ir or args.opt_ir
+    if args.shapes is not None and not show_program:
+        parser.error("--shapes requires --ir, --dag, --folded-ir or --opt-ir")
 
     try:
         tokens = tokenize(args.source)
@@ -62,7 +65,7 @@ def main() -> None:
         elif args.ast:
             assignment = Parser(tokens).parse_assignment()
             print(f"(= {assignment.target} {format_expression(assignment.expression)})")
-        elif args.ir or args.folded_ir or args.opt_ir:
+        elif show_program:
             assignment = Parser(tokens).parse_assignment()
             program = lower_to_ir(assignment)
             if args.folded_ir or args.opt_ir:
@@ -72,7 +75,10 @@ def main() -> None:
             shapes = None
             if args.shapes is not None:
                 shapes = infer_shapes(program, parse_shapes(args.shapes))
-            print(format_ir(program, shapes))
+            if args.dag:
+                print(format_dag(program, shapes))
+            else:
+                print(format_ir(program, shapes))
         else:
             print(compile_assignment(tokens))
     except ValueError as error:

@@ -13,6 +13,11 @@ class IRInstruction:
     operation: str
     operands: tuple[str, ...]
 
+    def dependencies(self) -> set[str]:
+        """找出这条指令依赖的临时值。a + a 读取两次 a，但只等一个结果。"""
+
+        return {name for name in self.operands if name.startswith("%")}
+
 
 @dataclass(frozen=True)
 class IRProgram:
@@ -57,15 +62,21 @@ def lower_to_ir(assignment: Assignment) -> IRProgram:
     return IRProgram(tuple(instructions), assignment.target, result)
 
 
+def format_instruction(
+    instruction: IRInstruction, shapes: dict[str, tuple[int, ...]] | None = None
+) -> str:
+    """把单条指令转成文本，供线性 IR 和计算图共用。"""
+
+    operands = ", ".join(instruction.operands)
+    line = f"{instruction.result} = {instruction.operation} {operands}"
+    if shapes is not None:
+        line += f"  # shape={shapes[instruction.result]}"
+    return line
+
+
 def format_ir(program: IRProgram, shapes: dict[str, tuple[int, ...]] | None = None) -> str:
     """逐行打印 IR。提供形状表时，在每条指令后标出结果的形状。"""
 
-    lines = []
-    for instruction in program.instructions:
-        operands = ", ".join(instruction.operands)
-        line = f"{instruction.result} = {instruction.operation} {operands}"
-        if shapes is not None:
-            line += f"  # shape={shapes[instruction.result]}"
-        lines.append(line)
+    lines = [format_instruction(instruction, shapes) for instruction in program.instructions]
     lines.append(f"{program.target} = {program.result}")
     return "\n".join(lines)

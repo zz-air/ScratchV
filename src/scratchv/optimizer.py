@@ -45,10 +45,8 @@ def eliminate_dead_code(program: IRProgram) -> IRProgram:
             continue
 
         kept.append(instruction)
-        # 只有保留下来的指令才需要它的输入。变量名 a 和字面量 6 都没有 % 前缀。
-        for operand in instruction.operands:
-            if operand.startswith("%"):
-                needed.add(operand)
+        # 只有保留下来的指令才需要它依赖的临时值。
+        needed.update(instruction.dependencies())
 
     # 扫描时从后往前收集，返回时恢复原来的定义顺序。
     kept.reverse()
